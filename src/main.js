@@ -1169,6 +1169,7 @@ const ROUND_SIZE = 25;
 // Play modes
 const DIFFICULTY_MODES = ['all', 'easy', 'medium', 'hard'];
 const COUNT_OPTIONS = [10, 25, 50, 'all'];
+const PLAY_STYLES = ['play', 'study'];
 const DEFAULT_COUNT = 25;
 const SETTINGS_KEY = 'elfTriviaSettings';
 
@@ -1177,18 +1178,19 @@ function modeLabel(mode) {
 }
 
 function loadSettings() {
-  const settings = { mode: 'all', count: DEFAULT_COUNT };
+  const settings = { mode: 'all', count: DEFAULT_COUNT, style: 'play' };
   try {
     const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
     if (saved && DIFFICULTY_MODES.includes(saved.mode)) settings.mode = saved.mode;
     if (saved && COUNT_OPTIONS.includes(saved.count)) settings.count = saved.count;
+    if (saved && PLAY_STYLES.includes(saved.style)) settings.style = saved.style;
   } catch (e) { /* storage unavailable: use defaults */ }
   return settings;
 }
 
-function saveSettings(mode, count) {
+function saveSettings(mode, count, style) {
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ mode, count }));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ mode, count, style }));
   } catch (e) { /* storage unavailable: selection still kept in memory */ }
 }
 
@@ -1204,11 +1206,14 @@ const app = {
   mode: 'all',
   countChoice: DEFAULT_COUNT,
   lastRound: null,
+  playStyle: 'play',
+  studying: false,
 
   init() {
     const saved = loadSettings();
     this.mode = saved.mode;
     this.countChoice = saved.count;
+    this.playStyle = saved.style;
     this.questions = [];
     this.render();
     
@@ -1225,12 +1230,14 @@ const app = {
 
   getHTML() {
     const startScreen = !this.started ? this.getStartScreenHTML() : '';
-    const endScreen = this.started && this.questions.length > 0 && this.currentQuestion === this.questions.length ? this.getEndScreenHTML() : '';
+    const studyScreen = this.started && this.studying ? this.getStudyScreenHTML() : '';
+    const endScreen = this.started && !this.studying && this.questions.length > 0 && this.currentQuestion === this.questions.length ? this.getEndScreenHTML() : '';
     
     return `
       ${startScreen}
+      ${studyScreen}
       ${endScreen}
-      ${!startScreen && !endScreen ? this.getMainScreenHTML() : ''}
+      ${!startScreen && !studyScreen && !endScreen ? this.getMainScreenHTML() : ''}
     `;
   },
 
@@ -1247,7 +1254,7 @@ const app = {
   setMode(mode) {
     if (!DIFFICULTY_MODES.includes(mode)) return;
     this.mode = mode;
-    saveSettings(this.mode, this.countChoice);
+    saveSettings(this.mode, this.countChoice, this.playStyle);
     this.render();
   },
 
@@ -1255,7 +1262,14 @@ const app = {
     count = count === 'all' ? 'all' : Number(count);
     if (!COUNT_OPTIONS.includes(count)) return;
     this.countChoice = count;
-    saveSettings(this.mode, this.countChoice);
+    saveSettings(this.mode, this.countChoice, this.playStyle);
+    this.render();
+  },
+
+  setPlayStyle(style) {
+    if (!PLAY_STYLES.includes(style)) return;
+    this.playStyle = style;
+    saveSettings(this.mode, this.countChoice, this.playStyle);
     this.render();
   },
 
@@ -1290,6 +1304,13 @@ const app = {
         <div class="category-chips">
           ${poolCategories.map(c => `<span class="category-chip">${c}</span>`).join('')}
         </div>
+        <div class="picker" role="group" aria-label="Mode">
+          <div class="picker-label">Mode</div>
+          <div class="seg" id="style-picker">
+            <button type="button" class="seg-btn ${this.playStyle === 'play' ? 'active' : ''}" aria-pressed="${this.playStyle === 'play'}" data-style="play" onclick="app.setPlayStyle('play')">Play</button>
+            <button type="button" class="seg-btn ${this.playStyle === 'study' ? 'active' : ''}" aria-pressed="${this.playStyle === 'study'}" data-style="study" onclick="app.setPlayStyle('study')">Study: Correct Answers Only</button>
+          </div>
+        </div>
         <div class="picker" role="group" aria-label="Difficulty">
           <div class="picker-label">Difficulty</div>
           <div class="seg" id="mode-picker">${modeButtons}</div>
@@ -1298,8 +1319,8 @@ const app = {
           <div class="picker-label">Questions</div>
           <div class="seg" id="count-picker">${countButtons}</div>
         </div>
-        <p class="round-summary" id="round-summary"><strong>${effective} question${effective === 1 ? '' : 's'}</strong> &middot; ${modeLabel(this.mode)} difficulty${capped ? ` (only ${pool.length} ${this.mode} questions available)` : ''}</p>
-        <button class="btn" id="start-btn">Start Quiz</button>
+        <p class="round-summary" id="round-summary"><strong>${effective} question${effective === 1 ? '' : 's'}</strong> &middot; ${modeLabel(this.mode)} difficulty${capped ? ` (only ${pool.length} ${this.mode} questions available)` : ''}${this.playStyle === 'study' ? ' &middot; Study mode' : ''}</p>
+        <button class="btn" id="start-btn">${this.playStyle === 'study' ? 'Start Study' : 'Start Quiz'}</button>
       </div>
     `;
   },
@@ -1332,6 +1353,57 @@ const app = {
           </div>
         </div>
         <button class="btn" id="play-again-btn" onclick="app.playAgain()">Play Again</button>
+      </div>
+    `;
+  },
+
+  getStudyScreenHTML() {
+    const question = this.questions[this.currentQuestion];
+    const total = this.questions.length;
+    const n = this.currentQuestion + 1;
+    const progress = (n / total) * 100;
+    const isLast = n === total;
+    return `
+      <div class="container study-screen">
+        <header>
+          <h1>Elf Trivia</h1>
+          <p class="subtitle" id="study-progress-text">Question ${n} of ${total}</p>
+        </header>
+
+        <div class="study-banner"><span class="study-tag">Study mode &middot; Correct answers only &middot; ${modeLabel(this.lastRound ? this.lastRound.mode : this.mode)} difficulty</span></div>
+
+        <div class="progress-bar" role="progressbar" aria-valuemin="1" aria-valuemax="${total}" aria-valuenow="${n}">
+          <div class="progress-fill" style="width: ${progress}%"></div>
+        </div>
+
+        <div class="category-badge">${question.category}</div>
+        ${question.difficulty ? `<div class="category-badge difficulty-badge">${question.difficulty}</div>` : ''}
+
+        <div class="question-card">
+          <div class="question">${question.question}</div>
+          <div class="study-answer-label">Correct answer</div>
+          <div class="options">
+            ${question.options.map((option, index) => `
+              <div class="option ${index === question.answer ? 'study-correct' : 'study-dim'}" aria-disabled="true"${index === question.answer ? ' aria-label="Correct answer"' : ''}>
+                ${option}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        ${question.explanation ? `
+        <div class="feedback correct feedback show study-explanation">${question.explanation}</div>` : ''}
+
+        <div class="study-nav">
+          <button class="btn btn-secondary" id="study-prev" onclick="app.studyPrev()" ${this.currentQuestion === 0 ? 'disabled' : ''}>&larr; Previous</button>
+          ${isLast
+            ? `<button class="btn" id="study-next" onclick="app.backToTitle()">Finish</button>`
+            : `<button class="btn" id="study-next" onclick="app.studyNext()">Next &rarr;</button>`}
+        </div>
+
+        <div class="study-exit">
+          <button type="button" class="link-btn" id="study-back" onclick="app.backToTitle()">&larr; Back to Title</button>
+        </div>
       </div>
     `;
   },
@@ -1408,6 +1480,7 @@ const app = {
   playAgain() {
     // Back to the start screen, keeping the last difficulty and count selection
     this.started = false;
+    this.studying = false;
     this.questions = [];
     this.currentQuestion = 0;
     this.score = 0;
@@ -1416,8 +1489,39 @@ const app = {
     this.render();
   },
 
+  studyNext() {
+    if (!this.studying) return;
+    if (this.currentQuestion < this.questions.length - 1) {
+      this.currentQuestion++;
+      this.render();
+      window.scrollTo(0, 0);
+    }
+  },
+
+  studyPrev() {
+    if (!this.studying) return;
+    if (this.currentQuestion > 0) {
+      this.currentQuestion--;
+      this.render();
+      window.scrollTo(0, 0);
+    }
+  },
+
+  backToTitle() {
+    this.started = false;
+    this.studying = false;
+    this.questions = [];
+    this.currentQuestion = 0;
+    this.score = 0;
+    this.selectedAnswer = null;
+    this.isAnswered = false;
+    this.render();
+    window.scrollTo(0, 0);
+  },
+
   startQuiz() {
     this.started = true;
+    this.studying = this.playStyle === 'study';
     // Each round: random questions from the selected difficulty pool, capped at the pool size
     this.lastRound = { mode: this.mode, count: this.countChoice };
     this.questions = shuffleArray(this.getPool()).slice(0, this.getEffectiveCount());
