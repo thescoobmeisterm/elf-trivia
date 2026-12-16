@@ -460,7 +460,7 @@ const app = {
           </div>
           <div class="stat-box">
             <div class="stat-label">Categories</div>
-            <div class="stat-value">General, Characters, Plot, Behind the Scenes</div>
+            <div class="stat-value">${[...new Set(triviaQuestions.map(q => q.category))].join(', ')}</div>
           </div>
         </div>
         <button class="btn" id="start-btn">Start Quiz</button>
@@ -501,7 +501,7 @@ const app = {
 
   getMainScreenHTML() {
     const question = this.questions[this.currentQuestion];
-    const progress = ((this.currentQuestion) / this.questions.length) * 100;
+    const progress = ((this.currentQuestion + 1) / this.questions.length) * 100;
     const feedback = this.isAnswered ? this.getFeedbackHTML(question) : '';
     
     return `
@@ -533,7 +533,7 @@ const app = {
         
         <div style="text-align: center; margin-top: 20px;">
           ${!this.isAnswered ? '' : `
-            <button class="btn" onclick="app.nextQuestion()">Next Question</button>
+            <button class="btn" onclick="app.nextQuestion()">${this.currentQuestion === this.questions.length - 1 ? 'See Results' : 'Next Question'}</button>
           `}
         </div>
       </div>
