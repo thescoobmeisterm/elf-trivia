@@ -438,7 +438,7 @@ const app = {
   },
 
   getHTML() {
-    const startScreen = this.currentQuestion === 0 ? this.getStartScreenHTML() : '';
+    const startScreen = !this.started ? this.getStartScreenHTML() : '';
     const endScreen = this.currentQuestion === this.questions.length ? this.getEndScreenHTML() : '';
     
     return `
@@ -460,7 +460,7 @@ const app = {
           </div>
           <div class="stat-box">
             <div class="stat-label">Categories</div>
-            <div class="stat-value">General, Characters, Plot, Behind the Scenes</div>
+            <div class="stat-value">${[...new Set(triviaQuestions.map(q => q.category))].join(', ')}</div>
           </div>
         </div>
         <button class="btn" id="start-btn">Start Quiz</button>
@@ -501,7 +501,7 @@ const app = {
 
   getMainScreenHTML() {
     const question = this.questions[this.currentQuestion];
-    const progress = ((this.currentQuestion) / this.questions.length) * 100;
+    const progress = ((this.currentQuestion + 1) / this.questions.length) * 100;
     const feedback = this.isAnswered ? this.getFeedbackHTML(question) : '';
     
     return `
@@ -521,7 +521,7 @@ const app = {
           <div class="question">${question.question}</div>
           <div class="options">
             ${question.options.map((option, index) => `
-              <div class="option ${index === question.answer ? 'correct' : ''} ${this.selectedAnswer === index && !this.isAnswered ? 'selected' : ''}" 
+              <div class="option ${this.isAnswered && index === question.answer ? 'correct' : ''} ${this.isAnswered && this.selectedAnswer === index && index !== question.answer ? 'incorrect' : ''}" 
                    onclick="app.selectAnswer(${index})">
                 ${option}
               </div>
@@ -533,7 +533,7 @@ const app = {
         
         <div style="text-align: center; margin-top: 20px;">
           ${!this.isAnswered ? '' : `
-            <button class="btn" onclick="app.nextQuestion()">Next Question</button>
+            <button class="btn" onclick="app.nextQuestion()">${this.currentQuestion === this.questions.length - 1 ? 'See Results' : 'Next Question'}</button>
           `}
         </div>
       </div>
@@ -554,6 +554,9 @@ const app = {
     
     this.selectedAnswer = index;
     this.isAnswered = true;
+    if (index === this.questions[this.currentQuestion].answer) {
+      this.score++;
+    }
     this.render();
   },
 
@@ -565,6 +568,7 @@ const app = {
   },
 
   startQuiz() {
+    this.started = true;
     this.currentQuestion = 0;
     this.score = 0;
     this.selectedAnswer = null;
@@ -572,6 +576,9 @@ const app = {
     this.render();
   }
 };
+
+// Expose app globally so inline onclick="app..." handlers work (module scope is not global)
+window.app = app;
 
 // Start the app
 app.init();
