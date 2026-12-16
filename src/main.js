@@ -425,13 +425,11 @@ const app = {
     this.questions = shuffleArray([...triviaQuestions]);
     this.render();
     
-    // Bind start button after render
-    setTimeout(() => {
-      const startBtn = document.getElementById('start-btn');
-      if (startBtn) {
-        startBtn.addEventListener('click', () => this.startQuiz());
-      }
-    }, 100);
+    // Start button is already in the DOM, just bind it
+    const startBtn = document.getElementById('start-btn');
+    if (startBtn) {
+      startBtn.addEventListener('click', () => this.startQuiz());
+    }
   },
 
   render() {
