@@ -1194,7 +1194,7 @@ const app = {
 
   getHTML() {
     const startScreen = !this.started ? this.getStartScreenHTML() : '';
-    const endScreen = this.currentQuestion === this.questions.length ? this.getEndScreenHTML() : '';
+    const endScreen = this.started && this.questions.length > 0 && this.currentQuestion === this.questions.length ? this.getEndScreenHTML() : '';
     
     return `
       ${startScreen}
