@@ -1166,6 +1166,32 @@ function shuffleArray(array) {
 // Number of random questions played per round (drawn from the full bank)
 const ROUND_SIZE = 25;
 
+// Play modes
+const DIFFICULTY_MODES = ['all', 'easy', 'medium', 'hard'];
+const COUNT_OPTIONS = [10, 25, 50, 'all'];
+const DEFAULT_COUNT = 25;
+const SETTINGS_KEY = 'elfTriviaSettings';
+
+function modeLabel(mode) {
+  return mode === 'all' ? 'All' : mode.charAt(0).toUpperCase() + mode.slice(1);
+}
+
+function loadSettings() {
+  const settings = { mode: 'all', count: DEFAULT_COUNT };
+  try {
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
+    if (saved && DIFFICULTY_MODES.includes(saved.mode)) settings.mode = saved.mode;
+    if (saved && COUNT_OPTIONS.includes(saved.count)) settings.count = saved.count;
+  } catch (e) { /* storage unavailable: use defaults */ }
+  return settings;
+}
+
+function saveSettings(mode, count) {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ mode, count }));
+  } catch (e) { /* storage unavailable: selection still kept in memory */ }
+}
+
 // Main application
 const app = {
   questions: [],
@@ -1175,21 +1201,26 @@ const app = {
   isAnswered: false,
   categoryFilter: 'all',
   showExplanations: true,
+  mode: 'all',
+  countChoice: DEFAULT_COUNT,
+  lastRound: null,
 
   init() {
+    const saved = loadSettings();
+    this.mode = saved.mode;
+    this.countChoice = saved.count;
     this.questions = [];
     this.render();
     
-    // Start button is already in the DOM, just bind it
-    const startBtn = document.getElementById('start-btn');
-    if (startBtn) {
-      startBtn.addEventListener('click', () => this.startQuiz());
-    }
   },
 
   render() {
     const appDiv = document.getElementById('app');
     appDiv.innerHTML = this.getHTML();
+    const startBtn = document.getElementById('start-btn');
+    if (startBtn) {
+      startBtn.addEventListener('click', () => this.startQuiz());
+    }
   },
 
   getHTML() {
@@ -1203,7 +1234,41 @@ const app = {
     `;
   },
 
+  getPool() {
+    return this.mode === 'all' ? [...triviaQuestions] : triviaQuestions.filter(q => q.difficulty === this.mode);
+  },
+
+  getEffectiveCount() {
+    const poolSize = this.getPool().length;
+    if (this.countChoice === 'all') return poolSize;
+    return Math.min(this.countChoice, poolSize);
+  },
+
+  setMode(mode) {
+    if (!DIFFICULTY_MODES.includes(mode)) return;
+    this.mode = mode;
+    saveSettings(this.mode, this.countChoice);
+    this.render();
+  },
+
+  setCount(count) {
+    count = count === 'all' ? 'all' : Number(count);
+    if (!COUNT_OPTIONS.includes(count)) return;
+    this.countChoice = count;
+    saveSettings(this.mode, this.countChoice);
+    this.render();
+  },
+
   getStartScreenHTML() {
+    const pool = this.getPool();
+    const poolCategories = [...new Set(pool.map(q => q.category))];
+    const effective = this.getEffectiveCount();
+    const modeButtons = DIFFICULTY_MODES.map(m => {
+      return `<button type="button" class="seg-btn ${this.mode === m ? 'active' : ''}" aria-pressed="${this.mode === m}" data-mode="${m}" onclick="app.setMode('${m}')">${modeLabel(m)}</button>`;
+    }).join('');
+    const countButtons = COUNT_OPTIONS.map(c => `
+            <button type="button" class="seg-btn ${this.countChoice === c ? 'active' : ''}" aria-pressed="${this.countChoice === c}" data-count="${c}" onclick="app.setCount('${c}')">${c === 'all' ? 'All' : c}</button>`).join('');
+    const capped = this.countChoice !== 'all' && effective < this.countChoice;
     return `
       <div class="start-screen">
         <h1 style="font-size: 4em; margin-bottom: 30px;">Elf Trivia Challenge</h1>
@@ -1211,20 +1276,29 @@ const app = {
         <div class="stats">
           <div class="stat-box">
             <div class="stat-label">Question Bank</div>
-            <div class="stat-value">${triviaQuestions.length}</div>
+            <div class="stat-value" id="stat-bank">${pool.length}</div>
           </div>
           <div class="stat-box">
             <div class="stat-label">Questions per Round</div>
-            <div class="stat-value">${Math.min(ROUND_SIZE, triviaQuestions.length)}</div>
+            <div class="stat-value" id="stat-round">${effective}</div>
           </div>
           <div class="stat-box">
             <div class="stat-label">Categories</div>
-            <div class="stat-value">${[...new Set(triviaQuestions.map(q => q.category))].length}</div>
+            <div class="stat-value" id="stat-categories">${poolCategories.length}</div>
           </div>
         </div>
         <div class="category-chips">
-          ${[...new Set(triviaQuestions.map(q => q.category))].map(c => `<span class="category-chip">${c}</span>`).join('')}
+          ${poolCategories.map(c => `<span class="category-chip">${c}</span>`).join('')}
         </div>
+        <div class="picker" role="group" aria-label="Difficulty">
+          <div class="picker-label">Difficulty</div>
+          <div class="seg" id="mode-picker">${modeButtons}</div>
+        </div>
+        <div class="picker" role="group" aria-label="Number of questions">
+          <div class="picker-label">Questions</div>
+          <div class="seg" id="count-picker">${countButtons}</div>
+        </div>
+        <p class="round-summary" id="round-summary"><strong>${effective} question${effective === 1 ? '' : 's'}</strong> &middot; ${modeLabel(this.mode)} difficulty${capped ? ` (only ${pool.length} ${this.mode} questions available)` : ''}</p>
         <button class="btn" id="start-btn">Start Quiz</button>
       </div>
     `;
@@ -1241,6 +1315,7 @@ const app = {
     return `
       <div class="end-screen">
         <h1 style="font-size: 3em; margin-bottom: 20px;">Quiz Complete!</h1>
+        <div class="mode-played" id="mode-played">${this.lastRound ? `${modeLabel(this.lastRound.mode)} difficulty &middot; ${this.questions.length} question${this.questions.length === 1 ? '' : 's'}` : ''}</div>
         <div class="score-board">
           <div style="font-size: 2em; margin-bottom: 10px;">Your Score: ${this.score} / ${this.questions.length}</div>
           <div style="font-size: 1.5em; color: #00ff00;">${percentage}%</div>
@@ -1256,7 +1331,7 @@ const app = {
             <div class="stat-value">${this.questions.length - this.score}</div>
           </div>
         </div>
-        <button class="btn" onclick="location.reload()">Play Again</button>
+        <button class="btn" id="play-again-btn" onclick="app.playAgain()">Play Again</button>
       </div>
     `;
   },
@@ -1330,10 +1405,22 @@ const app = {
     this.render();
   },
 
+  playAgain() {
+    // Back to the start screen, keeping the last difficulty and count selection
+    this.started = false;
+    this.questions = [];
+    this.currentQuestion = 0;
+    this.score = 0;
+    this.selectedAnswer = null;
+    this.isAnswered = false;
+    this.render();
+  },
+
   startQuiz() {
     this.started = true;
-    // Each round: ROUND_SIZE random questions from the bank, in random order
-    this.questions = shuffleArray([...triviaQuestions]).slice(0, Math.min(ROUND_SIZE, triviaQuestions.length));
+    // Each round: random questions from the selected difficulty pool, capped at the pool size
+    this.lastRound = { mode: this.mode, count: this.countChoice };
+    this.questions = shuffleArray(this.getPool()).slice(0, this.getEffectiveCount());
     this.currentQuestion = 0;
     this.score = 0;
     this.selectedAnswer = null;
