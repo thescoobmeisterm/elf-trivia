@@ -432,7 +432,7 @@ const app = {
   },
 
   getHTML() {
-    const startScreen = this.currentQuestion === 0 ? this.getStartScreenHTML() : '';
+    const startScreen = !this.started ? this.getStartScreenHTML() : '';
     const endScreen = this.currentQuestion === this.questions.length ? this.getEndScreenHTML() : '';
     
     return `
@@ -515,7 +515,7 @@ const app = {
           <div class="question">${question.question}</div>
           <div class="options">
             ${question.options.map((option, index) => `
-              <div class="option ${index === question.answer ? 'correct' : ''} ${this.selectedAnswer === index && !this.isAnswered ? 'selected' : ''}" 
+              <div class="option ${this.isAnswered && index === question.answer ? 'correct' : ''} ${this.isAnswered && this.selectedAnswer === index && index !== question.answer ? 'incorrect' : ''}" 
                    onclick="app.selectAnswer(${index})">
                 ${option}
               </div>
@@ -548,6 +548,9 @@ const app = {
     
     this.selectedAnswer = index;
     this.isAnswered = true;
+    if (index === this.questions[this.currentQuestion].answer) {
+      this.score++;
+    }
     this.render();
   },
 
@@ -559,6 +562,7 @@ const app = {
   },
 
   startQuiz() {
+    this.started = true;
     this.currentQuestion = 0;
     this.score = 0;
     this.selectedAnswer = null;
@@ -566,6 +570,9 @@ const app = {
     this.render();
   }
 };
+
+// Expose app globally so inline onclick="app..." handlers work (module scope is not global)
+window.app = app;
 
 // Start the app
 app.init();
