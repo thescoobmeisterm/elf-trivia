@@ -424,6 +424,14 @@ const app = {
   init() {
     this.questions = shuffleArray([...triviaQuestions]);
     this.render();
+    
+    // Bind start button after render
+    setTimeout(() => {
+      const startBtn = document.getElementById('start-btn');
+      if (startBtn) {
+        startBtn.addEventListener('click', () => this.startQuiz());
+      }
+    }, 100);
   },
 
   render() {
@@ -457,7 +465,7 @@ const app = {
             <div class="stat-value">General, Characters, Plot, Behind the Scenes</div>
           </div>
         </div>
-        <button class="btn" onclick="app.startQuiz()">Start Quiz</button>
+        <button class="btn" id="start-btn">Start Quiz</button>
       </div>
     `;
   },
