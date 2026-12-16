@@ -209,6 +209,90 @@
         font-weight: bold;
         margin-bottom: 10px;
       }
+
+      /* Title screen: responsive stats */
+      .start-screen .stats {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        align-items: stretch;
+        gap: 30px;
+      }
+
+      .start-screen .stat-box {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow-wrap: anywhere;
+      }
+
+      .start-screen .stat-value {
+        font-weight: bold;
+      }
+
+      .category-chips {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 16px;
+      }
+
+      .category-chip {
+        border: 1px solid #ffd700;
+        color: #ffd700;
+        background: rgba(0,0,0,0.3);
+        border-radius: 15px;
+        padding: 3px 12px;
+        font-size: 0.85em;
+      }
+
+      @media (max-width: 600px) {
+        body {
+          padding: 12px;
+        }
+
+        .start-screen {
+          padding: 28px 12px 32px;
+        }
+
+        .start-screen h1 {
+          font-size: 3.2em !important;
+          line-height: 1.1;
+          margin-bottom: 18px !important;
+        }
+
+        .start-screen .stats {
+          gap: 8px;
+          margin-top: 16px;
+        }
+
+        .start-screen .stat-box {
+          padding: 10px 4px;
+          border-radius: 10px;
+        }
+
+        .start-screen .stat-label {
+          font-size: 0.75em;
+          line-height: 1.2;
+        }
+
+        .start-screen .stat-value {
+          font-size: 1.8em;
+          margin-top: 4px;
+        }
+
+        .category-chips {
+          gap: 6px;
+          margin-top: 14px;
+        }
+
+        .category-chip {
+          font-size: 0.75em;
+          padding: 2px 9px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -227,8 +311,16 @@
           </div>
           <div class="stat-box">
             <div class="stat-label">Categories</div>
-            <div class="stat-value">General, Characters, Plot, Locations, Behind the Scenes</div>
+            <div class="stat-value">6</div>
           </div>
+        </div>
+        <div class="category-chips">
+          <span class="category-chip">General</span>
+          <span class="category-chip">Characters</span>
+          <span class="category-chip">Plot</span>
+          <span class="category-chip">Locations</span>
+          <span class="category-chip">Behind the Scenes</span>
+          <span class="category-chip">Quotes</span>
         </div>
         <button class="btn" id="start-btn">Start Quiz</button>
       </div>

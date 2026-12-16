@@ -1219,8 +1219,11 @@ const app = {
           </div>
           <div class="stat-box">
             <div class="stat-label">Categories</div>
-            <div class="stat-value">${[...new Set(triviaQuestions.map(q => q.category))].join(', ')}</div>
+            <div class="stat-value">${[...new Set(triviaQuestions.map(q => q.category))].length}</div>
           </div>
+        </div>
+        <div class="category-chips">
+          ${[...new Set(triviaQuestions.map(q => q.category))].map(c => `<span class="category-chip">${c}</span>`).join('')}
         </div>
         <button class="btn" id="start-btn">Start Quiz</button>
       </div>
