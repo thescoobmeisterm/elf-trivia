@@ -1286,7 +1286,8 @@ const app = {
     return `
       <div class="start-screen">
         <h1 style="font-size: 4em; margin-bottom: 30px;">Elf Trivia Challenge</h1>
-        <p style="font-size: 1.3em; margin-bottom: 20px;">Test your knowledge of the classic holiday movie!</p>
+        <p class="subtitle-text" style="font-size: 1.3em; margin-bottom: 20px;">Test your knowledge of the classic holiday movie!</p>
+        <p class="mobile-summary" id="mobile-summary"><strong>${pool.length}</strong> in bank &middot; <strong>${effective}</strong> per round &middot; <strong>${poolCategories.length}</strong> categories</p>
         <div class="stats">
           <div class="stat-box">
             <div class="stat-label">Question Bank</div>
@@ -1365,6 +1366,11 @@ const app = {
     const isLast = n === total;
     return `
       <div class="container study-screen">
+        <div class="mobile-topbar">
+          <button type="button" class="exit-btn" aria-label="Exit to title screen" onclick="app.backToTitle()">&larr;</button>
+          <span class="mobile-topbar-title">Study</span>
+          <span class="mobile-topbar-meta"><span>Q ${n}/${total}</span></span>
+        </div>
         <header>
           <h1>Elf Trivia</h1>
           <p class="subtitle" id="study-progress-text">Question ${n} of ${total}</p>
@@ -1384,15 +1390,15 @@ const app = {
           <div class="study-answer-label">Correct answer</div>
           <div class="options">
             ${question.options.map((option, index) => `
-              <div class="option ${index === question.answer ? 'study-correct' : 'study-dim'}" aria-disabled="true"${index === question.answer ? ' aria-label="Correct answer"' : ''}>
+              <button type="button" class="option ${index === question.answer ? 'study-correct' : 'study-dim'}" aria-disabled="true"${index === question.answer ? ' aria-label="Correct answer"' : ''}>
                 ${option}
-              </div>
+              </button>
             `).join('')}
           </div>
         </div>
 
         ${question.explanation ? `
-        <div class="feedback correct feedback show study-explanation">${question.explanation}</div>` : ''}
+        <div class="feedback correct feedback show study-explanation" role="status" aria-live="polite">${question.explanation}</div>` : ''}
 
         <div class="study-nav">
           <button class="btn btn-secondary" id="study-prev" onclick="app.studyPrev()" ${this.currentQuestion === 0 ? 'disabled' : ''}>&larr; Previous</button>
@@ -1414,7 +1420,12 @@ const app = {
     const feedback = this.isAnswered ? this.getFeedbackHTML(question) : '';
     
     return `
-      <div class="container">
+      <div class="container quiz-screen">
+        <div class="mobile-topbar">
+          <button type="button" class="exit-btn" aria-label="Exit to title screen" onclick="app.backToTitle()">&larr;</button>
+          <span class="mobile-topbar-title">Elf Trivia</span>
+          <span class="mobile-topbar-meta"><span>Q ${this.currentQuestion + 1}/${this.questions.length}</span><span>Score <strong>${this.score}</strong></span></span>
+        </div>
         <header>
           <h1>Elf Trivia</h1>
           <p class="subtitle">Question ${this.currentQuestion + 1} of ${this.questions.length}</p>
@@ -1431,17 +1442,17 @@ const app = {
           <div class="question">${question.question}</div>
           <div class="options">
             ${question.options.map((option, index) => `
-              <div class="option ${this.isAnswered && index === question.answer ? 'correct' : ''} ${this.isAnswered && this.selectedAnswer === index && index !== question.answer ? 'incorrect' : ''}" 
-                   onclick="app.selectAnswer(${index})">
+              <button type="button" class="option ${this.isAnswered && index === question.answer ? 'correct' : ''} ${this.isAnswered && this.selectedAnswer === index && index !== question.answer ? 'incorrect' : ''}" 
+                   onclick="app.selectAnswer(${index})"${this.isAnswered ? ' disabled' : ''}>
                 ${option}
-              </div>
+              </button>
             `).join('')}
           </div>
         </div>
         
         ${feedback}
         
-        <div style="text-align: center; margin-top: 20px;">
+        <div class="answer-actions" style="text-align: center; margin-top: 20px;">
           ${!this.isAnswered ? '' : `
             <button class="btn" onclick="app.nextQuestion()">${this.currentQuestion === this.questions.length - 1 ? 'See Results' : 'Next Question'}</button>
           `}
@@ -1453,7 +1464,7 @@ const app = {
   getFeedbackHTML(question) {
     const isCorrect = this.selectedAnswer === question.answer;
     return `
-      <div class="feedback ${isCorrect ? 'correct' : 'incorrect'} feedback show">
+      <div class="feedback ${isCorrect ? 'correct' : 'incorrect'} feedback show" role="status" aria-live="polite">
         <strong>${isCorrect ? 'Correct!' : 'Wrong!'}</strong> ${isCorrect ? ' ' : ' '}${question.explanation || ''}
       </div>
     `;
@@ -1472,6 +1483,7 @@ const app = {
 
   nextQuestion() {
     this.currentQuestion++;
+    window.scrollTo(0, 0);
     this.isAnswered = false;
     this.selectedAnswer = null;
     this.render();
