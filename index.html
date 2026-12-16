@@ -419,6 +419,151 @@
           padding: 12px 36px;
         }
       }
+
+      /* Study mode (correct answers only) */
+      .study-banner {
+        text-align: center;
+        margin-bottom: 18px;
+        color: #ffd700;
+        font-size: 1.05em;
+      }
+
+      .study-banner .study-tag {
+        display: inline-block;
+        border: 2px solid #ffd700;
+        border-radius: 15px;
+        padding: 3px 14px;
+        background: rgba(0,0,0,0.3);
+      }
+
+      .study-screen .option {
+        cursor: default;
+      }
+
+      .study-screen .option:hover {
+        transform: none;
+      }
+
+      .study-screen .option.study-dim {
+        opacity: 0.45;
+        background: rgba(0,0,0,0.25);
+        border-color: transparent;
+      }
+
+      .study-screen .option.study-dim:hover {
+        background: rgba(0,0,0,0.25);
+        border-color: transparent;
+      }
+
+      .study-screen .option.study-correct {
+        background: rgba(0,255,0,0.25);
+        border-color: #00ff00;
+        opacity: 1;
+        font-weight: bold;
+      }
+
+      .study-screen .option.study-correct::after {
+        content: " ✓";
+        color: #00ff00;
+      }
+
+      .study-answer-label {
+        font-size: 0.85em;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: #00ff00;
+        margin-bottom: 6px;
+      }
+
+      .study-nav {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 20px;
+      }
+
+      .study-nav .btn {
+        margin-top: 0;
+      }
+
+      .btn.btn-secondary {
+        background: rgba(0,0,0,0.3);
+        color: #ffd700;
+        border: 2px solid #ffd700;
+      }
+
+      .btn:disabled {
+        opacity: 0.35;
+        cursor: default;
+        transform: none;
+      }
+
+      .btn:disabled:hover {
+        transform: none;
+      }
+
+      .study-exit {
+        text-align: center;
+        margin-top: 18px;
+      }
+
+      .link-btn {
+        background: none;
+        border: none;
+        color: #ffd700;
+        font-family: inherit;
+        font-size: 1em;
+        text-decoration: underline;
+        cursor: pointer;
+        padding: 6px 10px;
+      }
+
+      @media (max-width: 600px) {
+        .study-nav {
+          gap: 8px;
+        }
+
+        .study-nav .btn {
+          padding: 12px 22px;
+          font-size: 1.1em;
+        }
+
+        .study-banner {
+          margin-bottom: 12px;
+          font-size: 0.95em;
+        }
+
+        .start-screen {
+          padding: 16px 12px 18px;
+        }
+
+        .start-screen h1 {
+          font-size: 2.3em !important;
+          margin-bottom: 8px !important;
+        }
+
+        .start-screen > p {
+          margin-bottom: 8px !important;
+        }
+
+        .picker {
+          margin-top: 10px;
+        }
+
+        .seg-btn {
+          padding: 7px 2px;
+        }
+
+        .round-summary {
+          margin-top: 10px;
+        }
+
+        .start-screen .btn {
+          margin-top: 10px;
+        }
+      }
     </style>
   </head>
   <body>
